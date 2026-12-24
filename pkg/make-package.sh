@@ -15,7 +15,7 @@ make -C "$top" install DESTDIR="$work/stage" PREFIX="$prefix" \
 
 # Runtime dependencies, at the versions installed here.
 deps=""
-for p in curl libucl chafa jpeg-turbo png webp; do
+for p in curl libucl jpeg-turbo png webp; do
 	line=$(pkg query '%o %v' "$p") || { echo "missing package: $p" >&2; exit 1; }
 	deps="$deps  $p: { origin: \"${line% *}\", version: \"${line#* }\" }
 "

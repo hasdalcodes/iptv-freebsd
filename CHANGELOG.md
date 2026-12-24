@@ -22,8 +22,9 @@ keeps its behaviour, now split into a service and a terminal client.
   - Series open season by season: series → seasons → episodes. A series
     with one season goes straight to its episodes. F5 on seasons downloads
     whole seasons; F6 downloads the whole series.
-  - Posters are drawn with libchafa: Kitty graphics or Sixel when the
-    terminal supports them, coloured Unicode blocks otherwise.
+  - Posters are drawn by built-in encoders: Kitty graphics or Sixel when
+    the terminal supports them, coloured Unicode half-blocks otherwise. No
+    graphics library is needed beyond the JPEG, PNG and WebP decoders.
   - A settings screen (F2) edits every `iptvd.conf` setting through the
     service. The password is write-only.
   - mpv can run detached or in the foreground. The stream URL is passed in

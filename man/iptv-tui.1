@@ -28,9 +28,7 @@ genre, duration and plot.
 .Ss Posters
 Terminals can't show images through curses, so
 .Nm
-draws posters itself with
-.Xr chafa 1 Ns 's
-library.
+draws posters itself, with built-in encoders for each of these.
 At start it asks the terminal what it supports:
 real images with the Kitty graphics protocol (kitty, WezTerm, Konsole) or
 Sixel (foot, mlterm, WezTerm,

@@ -1,4 +1,4 @@
-// Draws posters next to the ncurses screen with libchafa: Kitty or Sixel
+// Draws posters next to the ncurses screen with built-in encoders: Kitty or Sixel
 // graphics when the terminal supports them, coloured Unicode blocks otherwise.
 //
 // ncurses can't draw images, so the poster is written straight to the

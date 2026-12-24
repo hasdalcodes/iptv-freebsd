@@ -23,7 +23,7 @@ This is the C++ rewrite of the Python/Tk [iptv-downloader](https://github.com/ha
 
 - **Browse** movies, series and live TV by category, with a search filter.
 - **Posters and details** of the selected title: poster, year, rating, genre, duration and plot. Movies load their full details in the background.
-- **Posters in the terminal**, using libchafa:
+- **Posters in the terminal**, drawn by built-in encoders (no extra libraries):
   - Real images in terminals that support the **Kitty** graphics protocol or **Sixel**.
   - Coloured Unicode block art everywhere else, including inside tmux and over SSH.
 - **Series open season by season**: a series shows its seasons, a season shows its episodes. A series with a single season goes straight to its episodes.
@@ -44,7 +44,7 @@ This is the C++ rewrite of the Python/Tk [iptv-downloader](https://github.com/ha
 - Packages:
 
   ```sh
-  pkg install curl libucl chafa jpeg-turbo png webp catch2
+  pkg install curl libucl jpeg-turbo png webp catch2
   pkg install mpv          # optional, for playback
   ```
 
@@ -167,7 +167,7 @@ These are kept in `~/.config/iptv-tui/iptv-tui.conf` and can also be edited with
 
 ## Posters in the terminal
 
-ncurses can only draw text, so `iptv-tui` draws posters itself with [chafa](https://hpjansson.org/chafa/). At start it asks the terminal what it supports:
+ncurses can only draw text, so `iptv-tui` draws posters itself. It has its own encoders for the Kitty graphics protocol (PNG), Sixel (a 256-colour palette chosen per poster) and Unicode half-blocks (24-bit colour when the terminal advertises it, otherwise the 256-colour palette). At start it asks the terminal what it supports:
 
 | Terminal | What you get |
 |---|---|
@@ -219,7 +219,7 @@ make test       # Catch2 suite
 |---|---|
 | `lib/` | Shared code: libucl JSON wrapper, IPC framing, file and text helpers, poster/info extraction |
 | `iptvd/` | Service: config, libcurl HTTP, Xtream client, resumable downloader, queue, poster cache, socket server |
-| `iptv-tui/` | Client: ncurses UI, async socket channels, image decoding, chafa poster renderer, mpv launcher |
+| `iptv-tui/` | Client: ncurses UI, async socket channels, image decoding, Kitty/Sixel/block poster encoders, mpv launcher |
 | `tests/` | Downloader against a misbehaving local HTTP server, queue and server end to end, parsing |
 | `rc.d/`, `etc/`, `man/` | rc.d script, sample configuration, man pages |
 

@@ -20,7 +20,7 @@ jobs:
         with:
           release: "15.1"
           prepare: |
-            pkg install -y curl libucl chafa jpeg-turbo png webp catch2 pkgconf
+            pkg install -y curl libucl jpeg-turbo png webp catch2
           run: |
             set -e
             freebsd-version
