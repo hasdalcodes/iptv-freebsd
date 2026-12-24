@@ -29,6 +29,8 @@ keeps its behaviour, now split into a service and a terminal client.
   - mpv can run detached or in the foreground. The stream URL is passed in
     a private temporary playlist, so the password doesn't appear in `ps`.
 - Man pages: iptvd(8), iptvd.conf(5) and iptv-tui(1).
+- `make package` builds a FreeBSD package. It installs the dependencies and
+  creates the `iptv` user and group. Release builds target FreeBSD 15 amd64.
 - Catch2 test suite. It runs the download engine against a local HTTP
   server that drops connections, ignores Range and returns 416, and it
   tests the queue and the socket server end to end.

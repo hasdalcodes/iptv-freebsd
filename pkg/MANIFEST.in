@@ -1,0 +1,54 @@
+name: iptv-freebsd
+version: "%%VERSION%%"
+origin: multimedia/iptv-freebsd
+comment: "Xtream Codes IPTV downloader: rc.d service and ncurses client"
+www: "https://github.com/hasdalcodes/iptv-freebsd"
+maintainer: "hasdalcodes"
+prefix: "%%PREFIX%%"
+abi: "%%ABI%%"
+licenselogic: single
+licenses: [ MIT ]
+categories: [ multimedia, net ]
+desc: <<EOD
+Browse an Xtream Codes IPTV account (movies, series by season, live TV) and
+download from it.
+
+iptvd is an rc.d service, running as the "iptv" user, with a download queue
+that resumes interrupted downloads, also after a reboot.
+
+iptv-tui is an ncurses client with Midnight Commander-style keys. It shows
+posters in the terminal (Kitty, Sixel or Unicode blocks), plays streams in
+mpv and controls the download queue.
+EOD
+deps: {
+%%DEPS%%
+}
+scripts: {
+  post-install: <<EOS
+if ! pw ${PKG_ROOTDIR:+-R "${PKG_ROOTDIR}"} groupshow iptv >/dev/null 2>&1; then
+	echo "===> Creating group iptv"
+	pw ${PKG_ROOTDIR:+-R "${PKG_ROOTDIR}"} groupadd iptv
+fi
+if ! pw ${PKG_ROOTDIR:+-R "${PKG_ROOTDIR}"} usershow iptv >/dev/null 2>&1; then
+	echo "===> Creating user iptv"
+	pw ${PKG_ROOTDIR:+-R "${PKG_ROOTDIR}"} useradd iptv -g iptv -d /nonexistent -s /usr/sbin/nologin -c "IPTV download service"
+fi
+EOS
+}
+messages: [
+  { message: <<EOM
+iptv-freebsd is installed. To finish setting it up (as root):
+
+  pw groupmod iptv -m yourname          # then log in again
+  sysrc iptvd_enable=YES
+  sysrc iptvd_movies_dir=/path/to/movies
+  sysrc iptvd_series_dir=/path/to/series
+  sysrc iptvd_live_dir=/path/to/live
+  service iptvd start
+
+Then run iptv-tui as yourself and press F2 to enter the server login.
+Existing download folders must be writable by the iptv user.
+For playback: pkg install mpv. See iptvd(8) and iptv-tui(1).
+EOM
+  }
+]

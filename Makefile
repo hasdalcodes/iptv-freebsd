@@ -3,6 +3,7 @@
 #   make            build both programs
 #   make test       build and run the test suite
 #   make install    install programs, man pages, rc.d script, sample config
+#   make package    build iptv-freebsd-<version>.pkg for this FreeBSD release
 #   make clean
 
 PREFIX?=	/usr/local
@@ -29,9 +30,12 @@ install: all
 	rm -f ${.OBJDIR}/iptvd.rc
 	install -m 0644 ${.CURDIR}/etc/iptvd.conf.sample ${DESTDIR}${PREFIX}/etc/iptvd.conf.sample
 
+package:
+	@sh ${.CURDIR}/pkg/make-package.sh
+
 clean:
 .for d in ${SUBDIRS} tests
 	@${MAKE} -C ${.CURDIR}/${d} clean cleandepend
 .endfor
 
-.PHONY: all test install clean
+.PHONY: all test install package clean

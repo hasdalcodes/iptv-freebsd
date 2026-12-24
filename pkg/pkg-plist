@@ -1,0 +1,11 @@
+@owner root
+@group wheel
+@mode 0555
+sbin/iptvd
+bin/iptv-tui
+etc/rc.d/iptvd
+@mode 0644
+etc/iptvd.conf.sample
+share/man/man1/iptv-tui.1.gz
+share/man/man5/iptvd.conf.5.gz
+share/man/man8/iptvd.8.gz

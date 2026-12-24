@@ -8,3 +8,4 @@
 iptvd/iptvd
 iptv-tui/iptv-tui
 tests/iptv-tests
+*.pkg
