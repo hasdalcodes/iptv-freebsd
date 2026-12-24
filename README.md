@@ -208,6 +208,8 @@ A plain `xterm` only shows Sixel images when started as `xterm -ti vt340`, or wi
 
 ## Development
 
+Every push to `main` and every pull request is built and tested in a FreeBSD 15.1 VM by GitHub Actions (`.github/workflows/freebsd.yml`). The resulting package is kept as a workflow artifact. Pushing a `v*` tag also attaches the package and its checksum to that release.
+
 ```sh
 make            # builds iptvd and iptv-tui (WARNS=6, -Werror)
 make test       # Catch2 suite

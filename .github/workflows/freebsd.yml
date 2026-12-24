@@ -1,0 +1,50 @@
+name: FreeBSD 15
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write # attach packages to releases on tags
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build, test and package in a FreeBSD 15.1 VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "15.1"
+          prepare: |
+            pkg install -y curl libucl chafa jpeg-turbo png webp catch2 pkgconf
+          run: |
+            set -e
+            freebsd-version
+            make
+            make test
+            make package
+            sha256 -r iptv-freebsd-*.pkg > "$(ls iptv-freebsd-*.pkg).sha256"
+            pkg info -F iptv-freebsd-*.pkg | head -8
+
+      - name: Keep the package as a workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: iptv-freebsd-FreeBSD15-amd64
+          path: |
+            iptv-freebsd-*.pkg
+            iptv-freebsd-*.pkg.sha256
+          if-no-files-found: error
+
+      - name: Attach the package to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "iptv-freebsd ${TAG#v}" --notes "See CHANGELOG.md."
+          gh release upload "$TAG" iptv-freebsd-*.pkg iptv-freebsd-*.pkg.sha256 --clobber
