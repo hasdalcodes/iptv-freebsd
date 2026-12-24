@@ -1,0 +1,84 @@
+#!/bin/sh
+
+# PROVIDE: iptvd
+# REQUIRE: LOGIN NETWORKING
+# KEYWORD: shutdown
+#
+# Add these lines to /etc/rc.conf to enable iptvd:
+#
+# iptvd_enable (bool):       Set to "YES" to run the service.     Default: "NO"
+# iptvd_user (str):          User to run as.                       Default: "iptv"
+# iptvd_group (str):         Group of the control socket.         Default: "iptv"
+# iptvd_movies_dir (path):   Where movies are saved.              Default: "/var/iptv/movies"
+# iptvd_series_dir (path):   Where series episodes are saved.     Default: "/var/iptv/series"
+# iptvd_live_dir (path):     Where live TV recordings are saved.  Default: "/var/iptv/live"
+# iptvd_config (path):       Configuration file.  Default: "%%PREFIX%%/etc/iptvd/iptvd.conf"
+# iptvd_args (str):          Extra options for iptvd(8).          Default: ""
+#
+# Folders that don't exist yet are created, owned by ${iptvd_user}.
+# Existing folders are left as they are: they must be writable by ${iptvd_user}.
+
+. /etc/rc.subr
+
+name=iptvd
+rcvar=iptvd_enable
+
+load_rc_config $name
+
+: ${iptvd_enable:="NO"}
+: ${iptvd_user:="iptv"}
+: ${iptvd_group:="iptv"}
+: ${iptvd_movies_dir:="/var/iptv/movies"}
+: ${iptvd_series_dir:="/var/iptv/series"}
+: ${iptvd_live_dir:="/var/iptv/live"}
+: ${iptvd_config:="%%PREFIX%%/etc/iptvd/iptvd.conf"}
+: ${iptvd_args:=""}
+
+rundir=/var/run/iptvd
+statedir=/var/db/iptvd
+cachedir=/var/cache/iptvd
+pidfile="${rundir}/daemon.pid"
+procname="/usr/sbin/daemon"
+command="/usr/sbin/daemon"
+# daemon(8) restarts iptvd if it ever crashes (-r) and logs its stderr (-S).
+command_args="-r -S -T iptvd -P ${pidfile} %%PREFIX%%/sbin/iptvd \
+	-c ${iptvd_config} -S ${rundir}/iptvd.sock -D ${statedir} -C ${cachedir} \
+	-m ${iptvd_movies_dir} -s ${iptvd_series_dir} -l ${iptvd_live_dir} ${iptvd_args}"
+
+start_precmd="iptvd_prestart"
+extra_commands="reload"
+sig_reload="HUP"
+reload_cmd="iptvd_reload"
+
+iptvd_prestart()
+{
+	if ! id "${iptvd_user}" >/dev/null 2>&1; then
+		err 1 "user ${iptvd_user} does not exist; see iptvd(8)"
+	fi
+	# Runtime directories: the socket directory lets the iptv group in.
+	install -d -o "${iptvd_user}" -g "${iptvd_group}" -m 0750 "${rundir}"
+	install -d -o "${iptvd_user}" -g "${iptvd_group}" -m 0750 "${statedir}" "${cachedir}"
+	confdir=$(dirname "${iptvd_config}")
+	if [ ! -d "${confdir}" ]; then
+		install -d -o "${iptvd_user}" -g "${iptvd_group}" -m 0700 "${confdir}"
+	fi
+	# Download folders: create missing ones, never chown existing ones.
+	for d in "${iptvd_movies_dir}" "${iptvd_series_dir}" "${iptvd_live_dir}"; do
+		[ -n "${d}" ] || continue
+		if [ ! -d "${d}" ]; then
+			install -d -o "${iptvd_user}" -g "${iptvd_group}" -m 0755 "${d}"
+		fi
+	done
+}
+
+iptvd_reload()
+{
+	# SIGHUP goes to iptvd itself (the child of daemon(8)): it re-reads iptvd.conf.
+	child=$(pgrep -P "$(cat ${pidfile} 2>/dev/null)" 2>/dev/null)
+	if [ -z "${child}" ]; then
+		err 1 "${name} is not running"
+	fi
+	kill -HUP ${child}
+}
+
+run_rc_command "$1"

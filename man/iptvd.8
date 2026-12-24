@@ -1,0 +1,158 @@
+.Dd December 25, 2026
+.Dt IPTVD 8
+.Os
+.Sh NAME
+.Nm iptvd
+.Nd Xtream Codes IPTV download service
+.Sh SYNOPSIS
+.Nm
+.Op Fl f
+.Op Fl c Ar config
+.Op Fl S Ar socket
+.Op Fl D Ar state_dir
+.Op Fl C Ar cache_dir
+.Op Fl m Ar movies_dir
+.Op Fl s Ar series_dir
+.Op Fl l Ar live_dir
+.Nm
+.Fl V
+.Sh DESCRIPTION
+.Nm
+connects to an Xtream Codes IPTV account, answers catalog and poster
+requests from
+.Xr iptv-tui 1 ,
+and runs a download queue that resumes interrupted downloads instead of
+starting over.
+It is meant to be started by
+.Xr rc 8
+through
+.Xr daemon 8
+and stays in the foreground itself.
+.Pp
+Movies and episodes download to
+.Pa <name>.part
+and are renamed only when every byte announced by the server has arrived.
+After a failure, a pause or a restart of the service, the next attempt asks
+the server for the remaining bytes with an HTTP Range request.
+Downloads that were queued or running when
+.Nm
+stopped continue automatically when it starts again.
+Live TV recordings have no fixed length; they are written straight to the
+.Pa .ts
+file and resuming appends to it.
+.Pp
+Episodes are saved in
+.Pa series_dir/<Series>/ ,
+movies in
+.Ar movies_dir
+and recordings in
+.Ar live_dir .
+Files are created with mode 0644 and folders with mode 0755.
+.Pp
+The options are:
+.Bl -tag -width "-D state_dir"
+.It Fl c Ar config
+The configuration file, see
+.Xr iptvd.conf 5 .
+Default:
+.Pa /usr/local/etc/iptvd/iptvd.conf .
+.It Fl C Ar cache_dir
+Poster cache.
+Default:
+.Pa /var/cache/iptvd .
+.It Fl D Ar state_dir
+Where the download queue is kept.
+Default:
+.Pa /var/db/iptvd .
+.It Fl f
+Also log to standard error.
+.It Fl l Ar live_dir
+Folder for live TV recordings.
+.It Fl m Ar movies_dir
+Folder for movies.
+.It Fl S Ar socket
+The control socket.
+Default:
+.Pa /var/run/iptvd/iptvd.sock .
+.It Fl s Ar series_dir
+Folder for series; each series gets a sub-folder.
+.It Fl V
+Print the version and exit.
+.El
+.Pp
+Downloads of a kind whose folder is not set are refused.
+.Sh RC.CONF VARIABLES
+.Bl -tag -width "iptvd_movies_dir"
+.It Va iptvd_enable
+Set to
+.Dq YES
+to start the service at boot.
+.It Va iptvd_movies_dir
+Default
+.Pa /var/iptv/movies .
+.It Va iptvd_series_dir
+Default
+.Pa /var/iptv/series .
+.It Va iptvd_live_dir
+Default
+.Pa /var/iptv/live .
+.It Va iptvd_user , iptvd_group
+Default
+.Dq iptv .
+.It Va iptvd_config
+Default
+.Pa /usr/local/etc/iptvd/iptvd.conf .
+.It Va iptvd_args
+Extra options for
+.Nm .
+.El
+.Pp
+Missing folders are created owned by
+.Va iptvd_user ;
+existing folders are never changed and must be writable by that user.
+.Sh SIGNALS
+.Bl -tag -width "SIGTERM"
+.It Dv SIGHUP
+Re-read the configuration file
+.Pq Ic service iptvd reload .
+.It Dv SIGTERM , SIGINT
+Stop.
+Running downloads keep their partial data and continue at the next start.
+.El
+.Sh FILES
+.Bl -tag -width "/var/run/iptvd/iptvd.sock" -compact
+.It Pa /usr/local/etc/iptvd/iptvd.conf
+account and settings, mode 0600
+.It Pa /var/run/iptvd/iptvd.sock
+control socket, mode 0660, group iptv
+.It Pa /var/db/iptvd/queue.json
+the download queue
+.It Pa /var/cache/iptvd/posters/
+poster cache
+.El
+.Sh EXAMPLES
+Set up the user, folders and service:
+.Bd -literal -offset indent
+pw groupadd iptv
+pw useradd iptv -g iptv -d /nonexistent -s /usr/sbin/nologin \e
+    -c "IPTV download service"
+pw groupmod iptv -m yourname
+sysrc iptvd_enable=YES
+sysrc iptvd_movies_dir=/data/iptv/movies
+sysrc iptvd_series_dir=/data/iptv/series
+sysrc iptvd_live_dir=/data/iptv/live
+service iptvd start
+.Ed
+.Sh SEE ALSO
+.Xr iptv-tui 1 ,
+.Xr iptvd.conf 5 ,
+.Xr rc.conf 5 ,
+.Xr daemon 8
+.Sh AUTHORS
+.An hasdalcodes
+.Sh SECURITY CONSIDERATIONS
+Members of the
+.Dq iptv
+group can control the service.
+They can change the settings but never read the password back; however, a
+stream URL, which they need to play a stream, contains the password.

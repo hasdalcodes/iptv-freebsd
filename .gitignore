@@ -1,0 +1,10 @@
+*.o
+*.pieo
+*.po
+*.full
+*.debug
+.depend*
+*.gz
+iptvd/iptvd
+iptv-tui/iptv-tui
+tests/iptv-tests

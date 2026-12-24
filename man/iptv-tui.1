@@ -1,0 +1,140 @@
+.Dd December 25, 2026
+.Dt IPTV-TUI 1
+.Os
+.Sh NAME
+.Nm iptv-tui
+.Nd terminal client for the iptvd download service
+.Sh SYNOPSIS
+.Nm
+.Op Fl S Ar socket
+.Op Fl c Ar config
+.Op Fl p Cm auto | kitty | sixel | symbols | off
+.Nm
+.Fl V
+.Sh DESCRIPTION
+.Nm
+browses an Xtream Codes account through
+.Xr iptvd 8 :
+movies, series and live TV by category, with posters and details, playback in
+.Xr mpv 1
+and control of the download queue.
+Your user must be in the
+.Dq iptv
+group to connect.
+.Pp
+The screen has three panes: categories, the items of the open category (or the
+seasons of the open series, then the episodes of a season), and a preview with the poster, year, rating,
+genre, duration and plot.
+.Ss Posters
+Terminals can't show images through curses, so
+.Nm
+draws posters itself with
+.Xr chafa 1 Ns 's
+library.
+At start it asks the terminal what it supports:
+real images with the Kitty graphics protocol (kitty, WezTerm, Konsole) or
+Sixel (foot, mlterm, WezTerm,
+.Ql xterm -ti vt340 ) ,
+and coloured Unicode block characters everywhere else, including inside
+.Xr tmux 1 .
+.Fl p
+or the settings screen forces a mode.
+.Ss Keys
+.Bl -tag -width "Insert, Ctrl-T" -compact
+.It Ic 1 2 3
+Movies, Series, Live TV
+.It Ic Tab , Left , Right
+switch between the categories and the items
+.It Ic Enter
+open a category, series or season; info for a title
+.It Ic Backspace
+go back: episodes, seasons, series list
+.It Ic Insert , Ctrl-T
+mark or unmark the item (multi-select)
+.It Ic F7 , /
+search the item list; Esc clears the search
+.It Ic F3
+info: large poster and the whole plot
+.It Ic F4
+play in mpv
+.It Ic F5
+download the marked items or seasons, or the current one
+.It Ic F6 , Shift-F5
+download every episode of the series
+.It Ic Ctrl-R
+reload the list
+.It Ic F9
+download queue
+.It Ic F2
+settings
+.It Ic F1
+help
+.It Ic F10 , q
+quit
+.El
+.Pp
+In the download queue:
+.Bl -tag -width "Insert, Ctrl-T" -compact
+.It Ic p
+pause; the partial data is kept
+.It Ic r
+resume a paused or failed download
+.It Ic R
+restart from scratch, discarding the data
+.It Ic x , Delete
+remove from the list; files stay on disk
+.It Ic F8
+remove from the list and delete the files
+.It Ic Insert , Ctrl-T
+mark
+.El
+.Ss Settings
+F2 edits the service's settings, see
+.Xr iptvd.conf 5
+(the password is never shown; leave it empty to keep it), and these settings
+of
+.Nm
+itself, kept in
+.Pa ~/.config/iptv-tui/iptv-tui.conf :
+.Bl -tag -width "poster_mode"
+.It Cm mpv_mode
+.Cm detached
+starts mpv in the background so you can keep browsing;
+.Cm foreground
+hands the terminal to mpv until it exits (useful with
+.Ql --vo=tct
+or
+.Ql --vo=sixel
+over SSH).
+.It Cm mpv_args
+extra mpv options, separated by spaces.
+.It Cm poster_mode
+.Cm auto , kitty , sixel , symbols
+or
+.Cm off .
+.It Cm socket
+the control socket, default
+.Pa /var/run/iptvd/iptvd.sock .
+.El
+.Pp
+.Ev XDG_CONFIG_HOME
+is respected.
+The stream URL handed to mpv contains the account password, so
+.Nm
+passes it in a temporary playlist readable only by you instead of on the
+command line.
+.Sh OPTIONS
+.Bl -tag -width "-c config"
+.It Fl c Ar config
+use another settings file
+.It Fl p Ar mode
+poster mode for this run
+.It Fl S Ar socket
+connect to another socket
+.It Fl V
+print the version and exit
+.El
+.Sh SEE ALSO
+.Xr mpv 1 ,
+.Xr iptvd.conf 5 ,
+.Xr iptvd 8

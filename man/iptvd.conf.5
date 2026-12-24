@@ -1,0 +1,71 @@
+.Dd December 25, 2026
+.Dt IPTVD.CONF 5
+.Os
+.Sh NAME
+.Nm iptvd.conf
+.Nd iptvd configuration file
+.Sh DESCRIPTION
+.Xr iptvd 8
+reads its account and settings from
+.Pa /usr/local/etc/iptvd/iptvd.conf ,
+a file in UCL format (the format of
+.Xr pkg.conf 5 ;
+JSON works too).
+The file and its folder belong to the
+.Dq iptv
+user and are readable only by it, because the file holds the account password
+in plain text.
+.Pp
+The file is optional: the settings can be entered in
+.Xr iptv-tui 1
+(F2), which asks
+.Xr iptvd 8
+to rewrite the file.
+Rewriting drops comments.
+After editing the file by hand, run
+.Ic service iptvd reload .
+.Pp
+The keys are:
+.Bl -tag -width "poster_cache_mb"
+.It Cm server
+The Xtream Codes server,
+.Dq http://host:port
+or
+.Dq https://host:port .
+.It Cm username
+.It Cm password
+The account.
+They can't contain spaces,
+.Ql / ,
+.Ql \&?
+or
+.Ql # ,
+because they are part of stream URLs.
+.It Cm max_parallel
+Simultaneous downloads, 1 to 10.
+Default 2.
+.It Cm auto_retry
+Retry a failed download up to 3 times, after 5, 10 and 20 seconds.
+Default true.
+.It Cm poster_cache_mb
+Size of the poster cache in MB; the least recently used posters are removed
+beyond it.
+Default 200.
+.El
+.Pp
+Download folders are not set here but in
+.Xr rc.conf 5 ,
+see
+.Xr iptvd 8 .
+.Sh EXAMPLES
+.Bd -literal -offset indent
+server = "http://example.com:8080";
+username = "me";
+password = "secret";
+max_parallel = 3;
+auto_retry = true;
+poster_cache_mb = 200;
+.Ed
+.Sh SEE ALSO
+.Xr iptv-tui 1 ,
+.Xr iptvd 8

@@ -1,0 +1,19 @@
+# iptvd configuration (UCL format). Install as
+#   /usr/local/etc/iptvd/iptvd.conf, owned by iptv, mode 0600.
+# You can also leave it out and enter everything in iptv-tui (F2).
+# iptvd rewrites this file when settings change in iptv-tui, which drops
+# these comments. See iptvd.conf(5).
+
+# Xtream Codes server, http://host:port (or https://).
+server = "http://example.com:8080";
+username = "";
+password = "";
+
+# Simultaneous downloads, 1-10.
+max_parallel = 2;
+
+# Retry a failed download 3 times (after 5, 10 and 20 seconds).
+auto_retry = true;
+
+# Size of the poster cache in /var/cache/iptvd/posters, in MB.
+poster_cache_mb = 200;

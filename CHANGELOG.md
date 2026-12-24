@@ -1,0 +1,51 @@
+# Changelog
+
+## 1.0.0 — 2026-12-25
+
+First release of the C++ version for FreeBSD. It replaces the Python/Tk
+[iptv-downloader](https://github.com/hasdalcodes/iptv-downloader) 7.0.0 and
+keeps its behaviour, now split into a service and a terminal client.
+
+### Added
+- **`iptvd`**, an rc.d service running as the `iptv` user. It makes every
+  Xtream API call, fetches and caches posters, and runs the download queue.
+  - Download folders for movies, series and live TV are set in `rc.conf`
+    (`iptvd_movies_dir`, `iptvd_series_dir`, `iptvd_live_dir`).
+  - The account and tunables live in `/usr/local/etc/iptvd/iptvd.conf` (UCL,
+    mode 0600). `service iptvd reload` re-reads it.
+  - Downloads that were queued or running when the service stopped
+    **continue automatically** when it starts again.
+  - Logs go to syslog.
+- **`iptv-tui`**, an ncurses client with three panes (categories, items or
+  episodes, poster and info), a download queue view, an info view and
+  Midnight Commander-style keys.
+  - Series open season by season: series → seasons → episodes. A series
+    with one season goes straight to its episodes. F5 on seasons downloads
+    whole seasons; F6 downloads the whole series.
+  - Posters are drawn with libchafa: Kitty graphics or Sixel when the
+    terminal supports them, coloured Unicode blocks otherwise.
+  - A settings screen (F2) edits every `iptvd.conf` setting through the
+    service. The password is write-only.
+  - mpv can run detached or in the foreground. The stream URL is passed in
+    a private temporary playlist, so the password doesn't appear in `ps`.
+- Man pages: iptvd(8), iptvd.conf(5) and iptv-tui(1).
+- Catch2 test suite. It runs the download engine against a local HTTP
+  server that drops connections, ignores Range and returns 416, and it
+  tests the queue and the socket server end to end.
+
+### Kept from the Python version
+- `.part` files, Range resume, clean restart when the server ignores Range,
+  and 416 handling.
+- Connections that end early are errors you can resume, never "Completed".
+- Auto-resume on error: 3 attempts, after 5, 10 and 20 seconds.
+- Duplicate detection, "Already on disk", pause, resume, restart, remove,
+  and delete from disk.
+- If a category request times out, the full catalog is fetched once and
+  filtered locally.
+- File naming. Episodes are saved as `<Series>/<Series - [SxxEyy] Title>.<ext>`.
+
+### Changed
+- File names are cut to 180 bytes, and names made only of dots are
+  rejected. Stream ids and container extensions from the server are
+  validated before they are used in paths or URLs.
+- Arabic text is no longer reshaped. It is passed to the terminal as it is.
