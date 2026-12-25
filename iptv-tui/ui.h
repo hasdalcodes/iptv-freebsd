@@ -170,6 +170,7 @@ private:
 	std::string list_loading_; // what the list channel is doing, for the UI
 	std::string pending_download_all_; // series id whose episodes should all be queued
 	uint64_t info_gen_ = 0, poster_gen_ = 0, status_gen_ = 0;
+	bool info_loading_ = false; // vod_info for the current movie is on its way
 
 	Preview preview_;
 	std::string preview_key_;

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.1 — 2026-12-26
+
+### Fixed
+- **iptv-tui:** fixed shifted pane borders on rows with Arabic or Hebrew text in
+  terminals that reorder right-to-left text themselves, such as mlterm. Each such
+  row now carries invisible left-to-right marks, so the terminal still reorders
+  and joins the Arabic words but leaves the rest of the row in place.
+  Direction-control characters in server text are now removed.
+- **iptv-tui:** the preview no longer shows "No description." for a moment while
+  a movie's details are loading.
+
 ## 1.0.0 — 2026-12-25
 
 First release of the C++ version for FreeBSD. It replaces the Python/Tk

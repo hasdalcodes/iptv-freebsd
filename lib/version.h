@@ -1,2 +1,2 @@
 #pragma once
-#define IPTV_VERSION "1.0.0"
+#define IPTV_VERSION "1.0.1"

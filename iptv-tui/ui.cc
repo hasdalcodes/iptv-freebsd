@@ -36,6 +36,28 @@ constexpr int KEY_ESCAPE = 27;
 
 // --- text helpers ----------------------------------------------------------------
 
+// Bidi formatting characters that arrive in server text (embeddings, overrides,
+// isolates, marks). They would change how a bidi terminal orders a whole row.
+bool
+is_bidi_control(wchar_t c)
+{
+	return c == 0x200E || c == 0x200F || c == 0x061C || (c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069);
+}
+
+// Characters with a right-to-left bidi class (Hebrew, Arabic, Syriac, Thaana,
+// NKo and their presentation forms).
+bool
+is_rtl(wchar_t c)
+{
+	return (c >= 0x0590 && c <= 0x08FF) || (c >= 0xFB1D && c <= 0xFDFF) || (c >= 0xFE70 && c <= 0xFEFF) ||
+	    (c >= 0x10800 && c <= 0x10FFF) || (c >= 0x1E800 && c <= 0x1EFFF);
+}
+
+constexpr wchar_t kLRM = 0x200E; // LEFT-TO-RIGHT MARK, zero width
+
+// Screen rows that hold right-to-left text in the frame being drawn.
+std::vector<bool> g_rtl_rows;
+
 std::wstring
 widen(const std::string &s)
 {
@@ -59,6 +81,11 @@ widen(const std::string &s)
 			n = 1;
 		if (wc < 32 || wc == 127)
 			wc = L' ';
+		if (is_bidi_control(wc)) {
+			p += n;
+			left -= n;
+			continue;
+		}
 		out += wc;
 		p += n;
 		left -= n;
@@ -113,6 +140,15 @@ put(int y, int x, int width, const std::wstring &s, attr_t attr = 0, short pair 
 			break;
 		clipped += c;
 		used += cw;
+	}
+	// A bidi terminal (mlterm) reorders rows with Arabic or Hebrew in them. Ending
+	// the text with an LRM keeps the spaces and borders after it in left-to-right
+	// order; frame() also starts each such row with one (see mark_rtl_rows).
+	if (std::any_of(clipped.begin(), clipped.end(), is_rtl)) {
+		clipped += kLRM;
+		if (static_cast<size_t>(y) >= g_rtl_rows.size())
+			g_rtl_rows.resize(static_cast<size_t>(LINES), false);
+		g_rtl_rows[static_cast<size_t>(y)] = true;
 	}
 	if (pad)
 		while (used < width) {
@@ -245,6 +281,41 @@ ids_json(const std::vector<int64_t> &ids)
 	for (int64_t id : ids)
 		a.push(Json::num(id));
 	return a;
+}
+
+// Adds an LRM before the first right-to-left character of every row that has
+// one, so a bidi terminal lays the row out left to right: otherwise its first
+// strong character is Arabic, which mirrors the whole row, borders included.
+// The mark is zero width and rides on an ordinary cell left of the text (ncurses
+// drops marks on line-drawing cells, which are the usual column 0).
+void
+mark_rtl_rows()
+{
+	for (size_t y = 0; y < g_rtl_rows.size() && static_cast<int>(y) < LINES; y++) {
+		if (!g_rtl_rows[y])
+			continue;
+		for (int x = 0; x < COLS; x++) {
+			cchar_t cell;
+			wchar_t wch[CCHARW_MAX + 1] = {};
+			attr_t attr = 0;
+			short pair = 0;
+			if (mvin_wch(static_cast<int>(y), x, &cell) == ERR ||
+			    getcchar(&cell, wch, &attr, &pair, nullptr) == ERR)
+				break;
+			if (is_rtl(wch[0]))
+				break; // nothing usable before it; the end marks still help
+			size_t n = wcslen(wch);
+			if (n == 0 || (attr & A_ALTCHARSET) || wch_width(wch[0]) != 1)
+				continue;
+			if (wch[n - 1] != kLRM && n < CCHARW_MAX) {
+				wch[n] = kLRM;
+				wch[n + 1] = 0;
+				if (setcchar(&cell, wch, attr, pair, nullptr) == OK)
+					mvadd_wch(static_cast<int>(y), x, &cell);
+			}
+			break;
+		}
+	}
 }
 
 } // namespace
@@ -686,6 +757,10 @@ App::on_info_result(AsyncResult &r)
 		if (r.gen != info_gen_)
 			return;
 		std::string id = r.request["id"].as_string();
+		if (preview_key_ == "movie:" + id) {
+			info_loading_ = false;
+			dirty_ = true;
+		}
 		if (!r.error.empty())
 			return; // the list preview stays; details are a bonus
 		Preview p = Preview::from_json(r.reply["preview"]);
@@ -763,6 +838,7 @@ App::cursor_changed()
 	if (key == preview_key_)
 		return;
 	preview_key_ = key;
+	info_loading_ = it && it->kind == "movie" && info_cache_.find(it->id) == info_cache_.end();
 	if (!it) {
 		preview_ = Preview();
 		poster_url_.clear();
@@ -1667,6 +1743,7 @@ App::frame()
 {
 	dirty_ = false;
 	erase();
+	g_rtl_rows.assign(static_cast<size_t>(std::max(LINES, 0)), false);
 	want_ = Placement();
 	cur_y_ = -1;
 	if (LINES < 10 || COLS < 50) {
@@ -1695,6 +1772,7 @@ App::frame()
 	}
 	if (modal_ != Modal::None)
 		want_ = Placement(); // dialogs cover the poster
+	mark_rtl_rows();
 
 	// Raw poster output has to be erased before curses draws over its cells.
 	if (force_repaint_) {
@@ -1938,6 +2016,8 @@ App::draw_preview_text(int y, int x, int w, int h, bool full_plot)
 	size_t lines = static_cast<size_t>(std::max(0, end - y));
 	if (!full_plot && lines == 0)
 		return;
+	if (preview_.plot.empty() && info_loading_)
+		return; // details are on their way; don't flash a placeholder
 	std::vector<std::wstring> plot = wrap(preview_.plot.empty() ? "No description." : preview_.plot, w, lines);
 	for (const std::wstring &l : plot)
 		put(y++, x, w, l, preview_.plot.empty() ? A_DIM : A_NORMAL);
