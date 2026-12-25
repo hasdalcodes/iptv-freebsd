@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.2 — 2026-12-26
+
+### Fixed
+- **iptv-tui:** fixed shifted pane borders on rows with Arabic text in mlterm,
+  where the 1.0.1 fix had no effect. The cause was mlterm merging each lam + alef
+  (لا) into one ligature cell, which made the row a column shorter. Each such pair
+  now carries an invisible combining grapheme joiner, so mlterm keeps both cells
+  and still draws the letters joined.
+- **iptv-tui:** removed the left-to-right marks added in 1.0.1. mlterm gives every
+  zero-width character a cell of its own, so they shifted rows too. Zero-width
+  and direction-control characters in server text are now removed for the same
+  reason.
+
 ## 1.0.1 — 2026-12-26
 
 ### Fixed

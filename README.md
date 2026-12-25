@@ -55,10 +55,10 @@ This is the C++ rewrite of the Python/Tk [iptv-downloader](https://github.com/ha
 Each [release](https://github.com/hasdalcodes/iptv-freebsd/releases) has a package for FreeBSD 15.x on amd64. Download it, check it and install it as root. `pkg` pulls in the dependencies, and the package creates the `iptv` user and group:
 
 ```sh
-fetch https://github.com/hasdalcodes/iptv-freebsd/releases/download/v1.0.1/iptv-freebsd-1.0.1.pkg
-fetch https://github.com/hasdalcodes/iptv-freebsd/releases/download/v1.0.1/iptv-freebsd-1.0.1.pkg.sha256
-sha256 -c "$(cut -d' ' -f1 iptv-freebsd-1.0.1.pkg.sha256)" iptv-freebsd-1.0.1.pkg
-pkg install ./iptv-freebsd-1.0.1.pkg
+fetch https://github.com/hasdalcodes/iptv-freebsd/releases/download/v1.0.2/iptv-freebsd-1.0.2.pkg
+fetch https://github.com/hasdalcodes/iptv-freebsd/releases/download/v1.0.2/iptv-freebsd-1.0.2.pkg.sha256
+sha256 -c "$(cut -d' ' -f1 iptv-freebsd-1.0.2.pkg.sha256)" iptv-freebsd-1.0.2.pkg
+pkg install ./iptv-freebsd-1.0.2.pkg
 pkg install mpv          # optional, for playback
 ```
 

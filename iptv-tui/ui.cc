@@ -36,27 +36,39 @@ constexpr int KEY_ESCAPE = 27;
 
 // --- text helpers ----------------------------------------------------------------
 
-// Bidi formatting characters that arrive in server text (embeddings, overrides,
-// isolates, marks). They would change how a bidi terminal orders a whole row.
+// Invisible format characters in server text: zero-width space, ZWNJ, ZWJ,
+// direction marks, embeddings, overrides, isolates, word joiner, BOM. mlterm
+// gives each of them a character slot of its own, so writing one over an
+// existing row pushes the rest of that row a column to the left.
 bool
-is_bidi_control(wchar_t c)
+is_invisible_format(wchar_t c)
 {
-	return c == 0x200E || c == 0x200F || c == 0x061C || (c >= 0x202A && c <= 0x202E) || (c >= 0x2066 && c <= 0x2069);
+	return (c >= 0x200B && c <= 0x200F) || c == 0x061C || (c >= 0x202A && c <= 0x202E) ||
+	    (c >= 0x2060 && c <= 0x2064) || (c >= 0x2066 && c <= 0x2069) || c == 0xFEFF;
 }
 
-// Characters with a right-to-left bidi class (Hebrew, Arabic, Syriac, Thaana,
-// NKo and their presentation forms).
-bool
-is_rtl(wchar_t c)
+constexpr wchar_t kCGJ = 0x034F; // COMBINING GRAPHEME JOINER: invisible, zero width
+
+// mlterm joins lam + alef (U+0644 followed by U+0622/0623/0625/0627) into one
+// ligature cell, which makes the row a column shorter than curses expects and
+// shifts everything after it. mlterm leaves the pair alone when the lam carries
+// a combining mark, so a CGJ goes between the two. It draws nothing and keeps
+// the letters joined; other terminals treat it as an ordinary zero-width mark.
+std::wstring
+split_lam_alef(const std::wstring &s)
 {
-	return (c >= 0x0590 && c <= 0x08FF) || (c >= 0xFB1D && c <= 0xFDFF) || (c >= 0xFE70 && c <= 0xFEFF) ||
-	    (c >= 0x10800 && c <= 0x10FFF) || (c >= 0x1E800 && c <= 0x1EFFF);
+	std::wstring out;
+	out.reserve(s.size() + 4);
+	for (size_t i = 0; i < s.size(); i++) {
+		out += s[i];
+		if (s[i] == 0x0644 && i + 1 < s.size()) {
+			wchar_t n = s[i + 1];
+			if (n == 0x0622 || n == 0x0623 || n == 0x0625 || n == 0x0627)
+				out += kCGJ;
+		}
+	}
+	return out;
 }
-
-constexpr wchar_t kLRM = 0x200E; // LEFT-TO-RIGHT MARK, zero width
-
-// Screen rows that hold right-to-left text in the frame being drawn.
-std::vector<bool> g_rtl_rows;
 
 std::wstring
 widen(const std::string &s)
@@ -81,7 +93,7 @@ widen(const std::string &s)
 			n = 1;
 		if (wc < 32 || wc == 127)
 			wc = L' ';
-		if (is_bidi_control(wc)) {
+		if (is_invisible_format(wc)) {
 			p += n;
 			left -= n;
 			continue;
@@ -141,15 +153,7 @@ put(int y, int x, int width, const std::wstring &s, attr_t attr = 0, short pair 
 		clipped += c;
 		used += cw;
 	}
-	// A bidi terminal (mlterm) reorders rows with Arabic or Hebrew in them. Ending
-	// the text with an LRM keeps the spaces and borders after it in left-to-right
-	// order; frame() also starts each such row with one (see mark_rtl_rows).
-	if (std::any_of(clipped.begin(), clipped.end(), is_rtl)) {
-		clipped += kLRM;
-		if (static_cast<size_t>(y) >= g_rtl_rows.size())
-			g_rtl_rows.resize(static_cast<size_t>(LINES), false);
-		g_rtl_rows[static_cast<size_t>(y)] = true;
-	}
+	clipped = split_lam_alef(clipped);
 	if (pad)
 		while (used < width) {
 			clipped += L' ';
@@ -281,41 +285,6 @@ ids_json(const std::vector<int64_t> &ids)
 	for (int64_t id : ids)
 		a.push(Json::num(id));
 	return a;
-}
-
-// Adds an LRM before the first right-to-left character of every row that has
-// one, so a bidi terminal lays the row out left to right: otherwise its first
-// strong character is Arabic, which mirrors the whole row, borders included.
-// The mark is zero width and rides on an ordinary cell left of the text (ncurses
-// drops marks on line-drawing cells, which are the usual column 0).
-void
-mark_rtl_rows()
-{
-	for (size_t y = 0; y < g_rtl_rows.size() && static_cast<int>(y) < LINES; y++) {
-		if (!g_rtl_rows[y])
-			continue;
-		for (int x = 0; x < COLS; x++) {
-			cchar_t cell;
-			wchar_t wch[CCHARW_MAX + 1] = {};
-			attr_t attr = 0;
-			short pair = 0;
-			if (mvin_wch(static_cast<int>(y), x, &cell) == ERR ||
-			    getcchar(&cell, wch, &attr, &pair, nullptr) == ERR)
-				break;
-			if (is_rtl(wch[0]))
-				break; // nothing usable before it; the end marks still help
-			size_t n = wcslen(wch);
-			if (n == 0 || (attr & A_ALTCHARSET) || wch_width(wch[0]) != 1)
-				continue;
-			if (wch[n - 1] != kLRM && n < CCHARW_MAX) {
-				wch[n] = kLRM;
-				wch[n + 1] = 0;
-				if (setcchar(&cell, wch, attr, pair, nullptr) == OK)
-					mvadd_wch(static_cast<int>(y), x, &cell);
-			}
-			break;
-		}
-	}
 }
 
 } // namespace
@@ -1743,7 +1712,6 @@ App::frame()
 {
 	dirty_ = false;
 	erase();
-	g_rtl_rows.assign(static_cast<size_t>(std::max(LINES, 0)), false);
 	want_ = Placement();
 	cur_y_ = -1;
 	if (LINES < 10 || COLS < 50) {
@@ -1772,7 +1740,6 @@ App::frame()
 	}
 	if (modal_ != Modal::None)
 		want_ = Placement(); // dialogs cover the poster
-	mark_rtl_rows();
 
 	// Raw poster output has to be erased before curses draws over its cells.
 	if (force_repaint_) {
