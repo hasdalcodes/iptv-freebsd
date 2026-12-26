@@ -47,16 +47,28 @@ is_invisible_format(wchar_t c)
 	    (c >= 0x2060 && c <= 0x2064) || (c >= 0x2066 && c <= 0x2069) || c == 0xFEFF;
 }
 
-constexpr wchar_t kCGJ = 0x034F; // COMBINING GRAPHEME JOINER: invisible, zero width
+constexpr wchar_t kVS1 = 0xFE00; // VARIATION SELECTOR-1: zero width
+
+// True when running in mlterm, which sets MLTERM in its children.
+bool
+in_mlterm()
+{
+	static const bool yes = getenv("MLTERM") != nullptr;
+	return yes;
+}
 
 // mlterm joins lam + alef (U+0644 followed by U+0622/0623/0625/0627) into one
 // ligature cell, which makes the row a column shorter than curses expects and
 // shifts everything after it. mlterm leaves the pair alone when the lam carries
-// a combining mark, so a CGJ goes between the two. It draws nothing and keeps
-// the letters joined; other terminals treat it as an ordinary zero-width mark.
+// a combining mark, so in mlterm a variation selector goes after the lam: mlterm
+// marks U+FE00-FE0F as zero width and never draws them (a CGJ showed up as a
+// missing-glyph box with some fonts), and the letters still join. Other
+// terminals get the text unchanged.
 std::wstring
 split_lam_alef(const std::wstring &s)
 {
+	if (!in_mlterm())
+		return s;
 	std::wstring out;
 	out.reserve(s.size() + 4);
 	for (size_t i = 0; i < s.size(); i++) {
@@ -64,7 +76,7 @@ split_lam_alef(const std::wstring &s)
 		if (s[i] == 0x0644 && i + 1 < s.size()) {
 			wchar_t n = s[i + 1];
 			if (n == 0x0622 || n == 0x0623 || n == 0x0625 || n == 0x0627)
-				out += kCGJ;
+				out += kVS1;
 		}
 	}
 	return out;

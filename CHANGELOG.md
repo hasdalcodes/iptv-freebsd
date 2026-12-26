@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.3 — 2026-12-26
+
+### Fixed
+- **iptv-tui:** in mlterm, ل (lam) no longer shows a missing-glyph box. The
+  mark that keeps lam + alef in two cells is now a variation selector, which
+  mlterm never draws, instead of a combining grapheme joiner. It is added only
+  when running in mlterm (detected from `MLTERM`); other terminals get the text
+  unchanged.
+
 ## 1.0.2 — 2026-12-26
 
 ### Fixed
