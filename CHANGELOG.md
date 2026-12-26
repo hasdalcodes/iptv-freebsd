@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.4 — 2026-12-26
+
+### Fixed
+- **iptv-tui:** mlterm is now also recognised over ssh, where the `MLTERM`
+  variable is lost, so Arabic rows stay aligned there too. At start, `iptv-tui`
+  asks the terminal its name (XTVERSION, `CSI > q`) and secondary device
+  attributes. This probe now runs whatever the poster mode is.
+
 ## 1.0.3 — 2026-12-26
 
 ### Fixed

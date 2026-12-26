@@ -49,12 +49,14 @@ is_invisible_format(wchar_t c)
 
 constexpr wchar_t kVS1 = 0xFE00; // VARIATION SELECTOR-1: zero width
 
-// True when running in mlterm, which sets MLTERM in its children.
+// True when running in mlterm: it sets MLTERM in its children, and answers the
+// startup probe with its name (which also works over ssh). Set by App::App.
+bool g_mlterm = false;
+
 bool
 in_mlterm()
 {
-	static const bool yes = getenv("MLTERM") != nullptr;
-	return yes;
+	return g_mlterm;
 }
 
 // mlterm joins lam + alef (U+0644 followed by U+0622/0623/0625/0627) into one
@@ -388,6 +390,7 @@ App::App(const TuiConfig &cfg, const std::string &cfg_path, PosterRenderer &rend
 	list_ch_ = std::make_unique<AsyncChannel>(socket_, 400, false);
 	info_ch_ = std::make_unique<AsyncChannel>(socket_, 90, false);
 	poster_ch_ = std::make_unique<AsyncChannel>(socket_, 60, true);
+	g_mlterm = renderer.is_mlterm() || getenv("MLTERM") != nullptr;
 }
 
 App::~App() = default;

@@ -42,11 +42,13 @@ namespace {
 struct Probe {
 	bool kitty = false;
 	bool sixel = false;
+	bool mlterm = false;
 	int cell_w = 0, cell_h = 0;
 };
 
 // Asks the terminal what it supports: a Kitty graphics query, the cell size
-// (CSI 16 t) and the primary device attributes (DA1, whose "4" means Sixel).
+// (CSI 16 t), its name and version (XTVERSION, CSI > q), the secondary device
+// attributes (DA2) and the primary ones (DA1, whose "4" means Sixel).
 // Every terminal answers DA1, so its reply ends the probe. Must run before
 // curses takes over the terminal.
 Probe
@@ -68,6 +70,8 @@ probe_terminal()
 	tcsetattr(fd, TCSANOW, &raw);
 	const char q[] = "\x1b_Gi=31,s=1,v=1,a=q,t=d,f=24;AAAA\x1b\\"
 			 "\x1b[16t"
+			 "\x1b[>q"
+			 "\x1b[>c"
 			 "\x1b[c";
 	if (write(fd, q, sizeof(q) - 1) < 0) {
 		tcsetattr(fd, TCSANOW, &saved);
@@ -99,6 +103,9 @@ probe_terminal()
 	close(fd);
 
 	p.kitty = buf.find("\x1b_Gi=31;OK") != std::string::npos;
+	// mlterm names itself in its XTVERSION reply ("\eP>|mlterm(3.9.6)\e\\"); older
+	// versions without XTVERSION still give their fixed DA2 reply.
+	p.mlterm = buf.find("\x1bP>|mlterm") != std::string::npos || buf.find("\x1b[>24;279;0c") != std::string::npos;
 	size_t da = buf.find("\x1b[?");
 	if (da != std::string::npos) {
 		size_t end = buf.find('c', da);
@@ -446,11 +453,18 @@ encode_kitty(const Image &img, int w, int h, int cols, int rows)
 struct PosterRenderer::Impl {
 	int probed_cell_w = 0, probed_cell_h = 0;
 	bool truecolor = false;
+	bool mlterm = false;
 };
 
 PosterRenderer::PosterRenderer(const std::string &pref) : impl_(std::make_unique<Impl>())
 {
 	impl_->truecolor = truecolor_terminal();
+	// Always probe: besides the graphics support, the cell size and the terminal's
+	// name are needed whatever the poster mode is.
+	Probe p = probe_terminal();
+	impl_->probed_cell_w = p.cell_w;
+	impl_->probed_cell_h = p.cell_h;
+	impl_->mlterm = p.mlterm;
 	if (pref == "off") {
 		mode_ = PosterMode::Off;
 	} else if (pref == "kitty") {
@@ -460,9 +474,6 @@ PosterRenderer::PosterRenderer(const std::string &pref) : impl_(std::make_unique
 	} else if (pref == "symbols") {
 		mode_ = PosterMode::Symbols;
 	} else {
-		Probe p = probe_terminal();
-		impl_->probed_cell_w = p.cell_w;
-		impl_->probed_cell_h = p.cell_h;
 		if (p.kitty && getenv("TMUX") == nullptr)
 			mode_ = PosterMode::Kitty;
 		else if (p.sixel)
@@ -474,6 +485,12 @@ PosterRenderer::PosterRenderer(const std::string &pref) : impl_(std::make_unique
 }
 
 PosterRenderer::~PosterRenderer() = default;
+
+bool
+PosterRenderer::is_mlterm() const
+{
+	return impl_->mlterm;
+}
 
 void
 PosterRenderer::update_cell_size()

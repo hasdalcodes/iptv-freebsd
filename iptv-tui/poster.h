@@ -33,6 +33,9 @@ public:
 	PosterRenderer &operator=(const PosterRenderer &) = delete;
 
 	PosterMode mode() const { return mode_; }
+	// The terminal said it is mlterm (XTVERSION or DA2 reply), which also works
+	// over ssh, where the MLTERM variable is usually lost.
+	bool is_mlterm() const;
 	// Re-reads the cell size in pixels (call after a resize).
 	void update_cell_size();
 	// Fits the image into at most max_cols x max_rows cells, keeping its aspect.

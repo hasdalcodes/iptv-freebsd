@@ -55,10 +55,10 @@ This is the C++ rewrite of the Python/Tk [iptv-downloader](https://github.com/ha
 Each [release](https://github.com/hasdalcodes/iptv-freebsd/releases) has a package for FreeBSD 15.x on amd64. Download it, check it and install it as root. `pkg` pulls in the dependencies, and the package creates the `iptv` user and group:
 
 ```sh
-fetch https://github.com/hasdalcodes/iptv-freebsd/releases/download/v1.0.3/iptv-freebsd-1.0.3.pkg
-fetch https://github.com/hasdalcodes/iptv-freebsd/releases/download/v1.0.3/iptv-freebsd-1.0.3.pkg.sha256
-sha256 -c "$(cut -d' ' -f1 iptv-freebsd-1.0.3.pkg.sha256)" iptv-freebsd-1.0.3.pkg
-pkg install ./iptv-freebsd-1.0.3.pkg
+fetch https://github.com/hasdalcodes/iptv-freebsd/releases/download/v1.0.4/iptv-freebsd-1.0.4.pkg
+fetch https://github.com/hasdalcodes/iptv-freebsd/releases/download/v1.0.4/iptv-freebsd-1.0.4.pkg.sha256
+sha256 -c "$(cut -d' ' -f1 iptv-freebsd-1.0.4.pkg.sha256)" iptv-freebsd-1.0.4.pkg
+pkg install ./iptv-freebsd-1.0.4.pkg
 pkg install mpv          # optional, for playback
 ```
 
@@ -176,6 +176,8 @@ ncurses can only draw text, so `iptv-tui` draws posters itself. It has its own e
 | Plain xterm, tmux, SSH, most others | Coloured block-character art |
 
 A plain `xterm` only shows Sixel images when started as `xterm -ti vt340`, or with `XTerm*decTerminalID: vt340` in `~/.Xresources`. If detection guesses wrong, choose the mode with `iptv-tui -p sixel` or in F2.
+
+Arabic text is passed to the terminal as it is. mlterm is the one exception: it joins لا (lam + alef) into a single cell, which would shift the rest of the row. When `iptv-tui` sees mlterm (from its reply to the start-up query, or from `MLTERM`), it adds an invisible variation selector after each such lam to keep the two cells. Inside tmux, tmux answers the query instead, so this is not detected there.
 
 ## Files
 
